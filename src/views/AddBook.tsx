@@ -9,13 +9,14 @@ import {
 } from "@/components/ui/select";
 import { useState, type ChangeEvent } from "react";
 import type { Book, Genre } from "@/interfaces/Book";
+import { Button } from "@/components/ui/button";
 
 export default function AddBook() {
   const [newBook, setNewBook] = useState<Book>({
     id: 0,
     title: "",
     author: "",
-    yearOfPublication: 0,
+    year: 0,
     genre: "Crime",
   });
 
@@ -23,16 +24,25 @@ export default function AddBook() {
     event: ChangeEvent<HTMLInputElement>,
     property: keyof Book
   ): void {
-    console.log(event.target.value, typeof event.target.value);
-    if (property === "yearOfPublication" && !Number(event.target.value)) {
-      console.error("Wrong type");
+    const raw = event.target.value;
+
+    if (property === "year") {
+      if (raw === "") {
+        setNewBook((prev) => ({ ...prev, [property]: 0 } as Book));
+        return;
+      }
+
+      const numeric = (event.target as HTMLInputElement).valueAsNumber;
+      if (Number.isNaN(numeric)) {
+        console.error("Invalid number for yearOfPublication:", raw);
+        return;
+      }
+
+      setNewBook((prev) => ({ ...prev, [property]: numeric } as Book));
       return;
     }
 
-    setNewBook({
-      ...newBook,
-      [property]: event.target.value,
-    });
+    setNewBook((prev) => ({ ...prev, [property]: raw } as Book));
   }
 
   function setNewBookGenre(selectedGenre: Genre): void {
@@ -42,10 +52,42 @@ export default function AddBook() {
     });
   }
 
+  async function addBookToShelf(
+    event: React.FormEvent<HTMLFormElement>
+  ): Promise<void> {
+    event.preventDefault();
+    try {
+      const response = await fetch("https://localhost:7148/api/AddBook", {
+        method: "POST",
+        body: JSON.stringify(newBook),
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+      const data = await response.json();
+      console.log(data);
+    } catch (error) {
+      console.log(error);
+    }
+  }
+
+  function isNewBookNotValid(): boolean {
+    if (newBook.title === "" || newBook.author === "" || newBook.year === 0) {
+      return true;
+    }
+
+    return false;
+  }
+
   return (
     <div className="flex justify-center flex-col">
       <h2 className="mt-3 ml-2">Add Book</h2>
-      <form className="mx-auto w-1/3">
+      <form
+        className="mx-auto w-1/3"
+        onSubmit={(event) => {
+          addBookToShelf(event);
+        }}
+      >
         <Label
           className="d-flex flex-col mt-2 font-bold h-20 cursor-pointer"
           htmlFor="file"
@@ -93,10 +135,10 @@ export default function AddBook() {
             type="number"
             id="yearOfPublication"
             name="yearOfPublication"
-            value={newBook.yearOfPublication}
+            value={newBook.year}
             onChange={(e) => {
               e.preventDefault();
-              setNewBookProperty(e, "yearOfPublication");
+              setNewBookProperty(e, "year");
             }}
           />
         </Label>
@@ -134,6 +176,15 @@ export default function AddBook() {
             </SelectContent>
           </Select>
         </Label>
+        <div className="flex justify-center mt-4">
+          <Button
+            type="submit"
+            className="block rounded-lg bg-green-600 hover:bg-green-700 px-3 py-1.5 text-sm/6 cursor-pointer w-40"
+            disabled={isNewBookNotValid()}
+          >
+            Add Book
+          </Button>
+        </div>
       </form>
     </div>
   );
