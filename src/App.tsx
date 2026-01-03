@@ -2,8 +2,8 @@ import AddBook from "./views/AddBook";
 
 export default function App() {
   return (
-    <div>
+    <main>
       <AddBook />
-    </div>
+    </main>
   );
 }
